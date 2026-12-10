@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Blox Story Daily relay</title>
+<style>body{font-family:system-ui,sans-serif;background:#111;color:#eee;padding:24px}</style>
+</head>
+<body>
+<p id="s">Getting files ready…</p>
+<script>
+// Hands files from this site to the page that opened this window (an upload page),
+// so an upload can be filled in without a file picker.
+(async () => {
+  const s = document.getElementById('s');
+  const files = new URLSearchParams(location.search).getAll('f');
+  if (!window.opener) { s.textContent = 'Open this from an upload page.'; return; }
+  const out = [];
+  for (const f of files) {
+    if (!/^(videos|covers)\/[\w.-]+$/.test(f)) { s.textContent = 'Bad file name: ' + f; return; }
+    const r = await fetch(f);
+    if (!r.ok) { s.textContent = 'Could not load ' + f + ' (' + r.status + ')'; return; }
+    out.push({ name: f.split('/').pop(), type: r.headers.get('content-type') || '', buf: await r.arrayBuffer() });
+  }
+  window.opener.postMessage({ bsdRelay: true, files: out }, '*', out.map(o => o.buf));
+  s.textContent = 'Sent ' + out.length + ' file(s). This window will close.';
+  setTimeout(() => window.close(), 1500);
+})().catch(e => { document.getElementById('s').textContent = 'Error: ' + e; });
+</script>
+</body>
+</html>
